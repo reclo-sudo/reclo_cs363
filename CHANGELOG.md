@@ -7,17 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.1.0] - 2026-11-30
-
-### Added
-
-- Search feature for users (by Alice)
-
 ## [1.0.1] - 2026-11-30
 
-### Fixed
+### Changed
 
-- Crash when input is empty (by Bob)
+- Set the version of all workspace packages to 1.0.1.
+- Removed placeholder entries from the changelog.
 
 ## [1.0.0] - 2026-11-30
 
