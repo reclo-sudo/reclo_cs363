@@ -160,6 +160,7 @@ export const uz = {
   'validation.cursor.invalid': 'Kursor xato',
   'validation.bounds.latOrder': "minLat maxLat dan katta bo'lmasligi kerak",
   'validation.bounds.lngOrder': "minLng maxLng dan katta bo'lmasligi kerak",
+  'validation.bounds.priceOrder': "minPrice maxPrice dan katta bo'lmasligi kerak",
   'validation.required': "Bu maydonni to'ldiring",
   'validation.invalid': 'Bu qiymat yaroqsiz',
   'validation.title.length': "Sarlavha {min} dan {max} gacha belgidan iborat bo'lishi kerak",

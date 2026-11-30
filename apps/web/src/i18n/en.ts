@@ -165,6 +165,7 @@ export const en = {
   'validation.cursor.invalid': 'Invalid cursor',
   'validation.bounds.latOrder': 'minLat must be less than or equal to maxLat',
   'validation.bounds.lngOrder': 'minLng must be less than or equal to maxLng',
+  'validation.bounds.priceOrder': 'minPrice must be less than or equal to maxPrice',
   'validation.required': 'This field is required',
   'validation.invalid': 'This value is not valid',
   'validation.title.length': 'Title must be {min} to {max} characters',

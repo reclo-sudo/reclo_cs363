@@ -171,6 +171,7 @@ export const ru = {
   'validation.cursor.invalid': 'Неверный курсор',
   'validation.bounds.latOrder': 'minLat должен быть не больше maxLat',
   'validation.bounds.lngOrder': 'minLng должен быть не больше maxLng',
+  'validation.bounds.priceOrder': 'minPrice должен быть не больше maxPrice',
   'validation.required': 'Заполните это поле',
   'validation.invalid': 'Недопустимое значение',
   'validation.title.length': 'Заголовок должен содержать от {min} до {max} символов',
