@@ -57,6 +57,7 @@ export const VALIDATION_CODES = {
   cursorInvalid: 'validation.cursor.invalid',
   latOrder: 'validation.bounds.latOrder',
   lngOrder: 'validation.bounds.lngOrder',
+  priceOrder: 'validation.bounds.priceOrder',
   required: 'validation.required',
   invalid: 'validation.invalid',
   titleLength: 'validation.title.length',

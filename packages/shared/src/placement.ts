@@ -41,6 +41,11 @@ export const mapBoundsQuerySchema = z
     message: VALIDATION_CODES.lngOrder,
     path: ['minLng'],
   })
+  .refine(
+    (data) =>
+      data.minPrice === undefined || data.maxPrice === undefined || data.minPrice <= data.maxPrice,
+    { message: VALIDATION_CODES.priceOrder, path: ['minPrice'] },
+  )
   .refine((data) => !hasLedValues(data) || data.type === 'LED_SCREEN', {
     message: VALIDATION_CODES.ledTypeOnly,
     path: ['type'],
