@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-11-30
+
+### Fixed
+
+- Map filter now rejects a minimum price higher than the maximum price instead of silently returning no results.
+
+### Changed
+
+- Set the version of all workspace packages to 1.0.2.
+
 ## [1.0.1] - 2026-11-30
 
 ### Changed

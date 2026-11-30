@@ -222,6 +222,26 @@ describe('LED fields', () => {
   })
 })
 
+describe('mapBoundsQuerySchema price range', () => {
+  const bounds = { minLat: 37, maxLat: 45, minLng: 56, maxLng: 73 }
+
+  it('rejects a minimum price above the maximum', () => {
+    expect(
+      messages({ ...bounds, minPrice: 9_000_000, maxPrice: 1_000_000 }, mapBoundsQuerySchema),
+    ).toContain(VALIDATION_CODES.priceOrder)
+  })
+
+  it('accepts an equal or ordered price range, or only one bound', () => {
+    expect(mapBoundsQuerySchema.safeParse({ ...bounds, minPrice: 5, maxPrice: 5 }).success).toBe(
+      true,
+    )
+    expect(mapBoundsQuerySchema.safeParse({ ...bounds, minPrice: 1, maxPrice: 9 }).success).toBe(
+      true,
+    )
+    expect(mapBoundsQuerySchema.safeParse({ ...bounds, minPrice: 9 }).success).toBe(true)
+  })
+})
+
 describe('vendorPlacementListQuerySchema', () => {
   it('defaults to page 1 of 20 and no status filter', () => {
     expect(vendorPlacementListQuerySchema.parse({})).toEqual({ page: 1, pageSize: 20 })
