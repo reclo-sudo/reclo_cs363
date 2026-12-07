@@ -846,3 +846,52 @@ describe('/uploads', () => {
     expect((await request(app).get(`/uploads/placements/${ID}/${FILE}`)).status).toBe(404)
   })
 })
+
+// ---------------------------------------------------------------------------------------------
+// Photo privacy: an uploaded phone photo must not keep its EXIF metadata (GPS, phone, date).
+// docs/validation-audit.md, "Known gaps": photo bytes are stored as is.
+// ---------------------------------------------------------------------------------------------
+import { readFileSync } from 'node:fs'
+
+/** A real JPEG with EXIF: Apple iPhone 15 Pro, 2026:12:07, GPS 41°18'40"N 69°16'48"E (Tashkent). */
+const PHOTO_WITH_GPS = readFileSync(new URL('./fixtures/photo-with-gps.jpg', import.meta.url))
+
+/** True when a JPEG still carries an EXIF block (APP1 segment starting with "Exif\0\0"). */
+function hasExif(jpeg: Buffer): boolean {
+  let offset = 2 // skip the SOI marker FF D8
+  while (offset + 4 <= jpeg.length && jpeg[offset] === 0xff) {
+    const marker = jpeg[offset + 1]
+    if (marker === 0xda) return false // start of image data: no more metadata segments
+    const length = jpeg.readUInt16BE(offset + 2)
+    if (marker === 0xe1 && jpeg.subarray(offset + 4, offset + 10).toString('latin1') === 'Exif\0\0') {
+      return true
+    }
+    offset += 2 + length
+  }
+  return false
+}
+
+describe('photo privacy', () => {
+  const url = `/api/vendor/placements/${ID}/photos`
+
+  it('the test photo really carries EXIF with GPS (sanity check)', () => {
+    expect(hasExif(PHOTO_WITH_GPS)).toBe(true)
+    expect(PHOTO_WITH_GPS.includes(Buffer.from('iPhone 15 Pro'))).toBe(true)
+  })
+
+  it('strips EXIF (GPS location, phone model, date) before storing the photo', async () => {
+    const { app, photos, owner } = setup()
+    const { cookie } = await owner()
+
+    const res = await request(app)
+      .post(url)
+      .set('Cookie', cookie)
+      .attach('photo', PHOTO_WITH_GPS, 'IMG_0001.jpg')
+
+    expect(res.status).toBe(201)
+    const stored = vi.mocked(photos.save).mock.calls[0]?.[1] as Buffer
+    expect(stored.subarray(0, 3)).toEqual(Buffer.from([0xff, 0xd8, 0xff])) // still a JPEG
+    expect(hasExif(stored)).toBe(false)
+    expect(stored.includes(Buffer.from('iPhone 15 Pro'))).toBe(false)
+  })
+})
