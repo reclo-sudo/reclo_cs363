@@ -3,7 +3,7 @@
 //
 // The connection URL is not set here: Prisma 7 reads it from prisma7.config.ts.
 // Models: User (vendor fields: KAN-55), Session (KAN-67), Placement (KAN-23), Inquiry (KAN-35)
-// and CartItem (KAN-31).
+// CartItem (KAN-31) and EmailOutbox.
 
 generator client {
   provider = "prisma-client"
@@ -176,4 +176,25 @@ model PlacementPricing {
   vatEnabled  Boolean   @default(false)
   vatRate     Int       @default(1200) // basis points
   updatedAt   DateTime  @updatedAt
+}
+
+// Emails waiting to go out (outbox). A row is written in place of sending, and the outbox worker
+// delivers it with retries, so an SMTP outage or an API restart delays an email instead of losing
+// it. `nextAttemptAt` doubles as the lease: a worker claims a row by pushing it into the future.
+model EmailOutbox {
+  id            String    @id @default(uuid())
+  to            String
+  replyTo       String?
+  subject       String
+  text          String
+  html          String
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime  @default(now())
+  sentAt        DateTime?
+  failedAt      DateTime? // set after the last attempt fails; the row is kept for inspection
+  lastError     String?
+  createdAt     DateTime  @default(now())
+
+  // Serves the worker's "due and unsent" scan.
+  @@index([sentAt, failedAt, nextAttemptAt])
 }
