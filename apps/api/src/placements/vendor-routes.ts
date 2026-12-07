@@ -16,6 +16,7 @@ import multer from 'multer'
 import { z } from 'zod'
 import { requireRole } from '../auth/middleware'
 import { sendError, sendValidationError } from '../http'
+import { cleanPhoto } from './photo-processing'
 import { PHOTO_FILE_PATTERN, photoPath, sniffImageType, type PhotoStorage } from './photo-storage'
 import type { MutationResult, VendorPlacementStore } from './vendor-store'
 
@@ -277,7 +278,14 @@ export function createVendorPlacementRouter({
         return
       }
 
-      const stored = await photos.save(id, file.buffer, extension)
+      // Stores a re-encoded copy, never the uploaded bytes: no EXIF (GPS, camera, date), bounded size.
+      const cleaned = await cleanPhoto(file.buffer, extension)
+      if (!cleaned) {
+        send(res, 415, 'Photos must be JPEG, PNG or WebP', 'PHOTO_TYPE_INVALID')
+        return
+      }
+
+      const stored = await photos.save(id, cleaned, extension)
       const result = await store.addPhoto(owner, id, stored)
       if (result.kind === 'ok') {
         res.status(201).json({ placement: result.placement } satisfies VendorPlacementResponse)

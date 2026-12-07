@@ -49,10 +49,19 @@ const validBody = {
   pricePerMonth: 5_000_000,
 }
 
-// Magic bytes only: the route must never need a decodable image.
-const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46])
-const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0])
-const WEBP = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBPVP8 ')])
+// Real 2x2 images: uploads are decoded and re-encoded, so a bare magic number is no longer enough.
+const JPEG = Buffer.from(
+  '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAACAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDnKKKK+/PhD//Z',
+  'base64',
+)
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR4XmOUqzjBwMDAxAAGAA/oAWITtvhcAAAAAElFTkSuQmCC',
+  'base64',
+)
+const WEBP = Buffer.from(
+  'UklGRjoAAABXRUJQVlA4IC4AAAAQAgCdASoCAAIAAUAmJaACdLoB+AH4AAPIAP7tTd/9QWCsy/ew/+jBcBwPeEAA',
+  'base64',
+)
 
 let tempDirs: string[] = []
 afterEach(async () => {
@@ -632,6 +641,21 @@ describe('photo upload', () => {
     expect(store.addPhoto).not.toHaveBeenCalled()
   })
 
+  it('answers 415 PHOTO_TYPE_INVALID for a JPEG header with a body that is not an image', async () => {
+    const { app, photos, owner } = setup()
+    const { cookie } = await owner()
+    const fake = Buffer.concat([
+      Buffer.from([0xff, 0xd8, 0xff, 0xe0]),
+      Buffer.from('<?php system($_GET[1]) ?>'),
+    ])
+
+    const res = await request(app).post(url).set('Cookie', cookie).attach('photo', fake, 'a.jpg')
+
+    expect(res.status).toBe(415)
+    expect(res.body.code).toBe('PHOTO_TYPE_INVALID')
+    expect(photos.save).not.toHaveBeenCalled()
+  })
+
   it('answers 413 PHOTO_TOO_LARGE above 5 MB and stores nothing', async () => {
     const { app, photos, owner } = setup()
     const { cookie } = await owner()
@@ -863,7 +887,10 @@ function hasExif(jpeg: Buffer): boolean {
     const marker = jpeg[offset + 1]
     if (marker === 0xda) return false // start of image data: no more metadata segments
     const length = jpeg.readUInt16BE(offset + 2)
-    if (marker === 0xe1 && jpeg.subarray(offset + 4, offset + 10).toString('latin1') === 'Exif\0\0') {
+    if (
+      marker === 0xe1 &&
+      jpeg.subarray(offset + 4, offset + 10).toString('latin1') === 'Exif\0\0'
+    ) {
       return true
     }
     offset += 2 + length
